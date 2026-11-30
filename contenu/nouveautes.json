@@ -1,6 +1,13 @@
 {
   "versions": [
     {
+      "date": "2026-11-30",
+      "titre": "Un deuxième exam type d'algèbre",
+      "ajouts": [
+        { "texte": "Algèbre avancée : exam type n°2, les mêmes exercices que le partiel 2025 avec d'autres valeurs, corrigé détaillé exercice par exercice", "lien": "#/m/algebre-avancee" }
+      ]
+    },
+    {
       "date": "2026-11-24",
       "titre": "Les notebooks directement sur le site",
       "ajouts": [

@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Corrigé — Algèbre avancée : exam type n°2</title>
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<script>
+  document.addEventListener("DOMContentLoaded", () =>
+    renderMathInElement(document.body, { delimiters: [{ left: "$$", right: "$$", display: true }, { left: "$", right: "$", display: false }], throwOnError: false }));
+</script>
+<style>
+  body { font-size: 10pt; }
+  .exercice { border: 1px solid #e4e0d7; border-radius: 8px; padding: 8px 14px 10px; margin: 0 0 14px; }
+  .exercice > h2 { margin: 0 0 4px; border: 0; color: #18763f; }
+  .pastilles { margin: 0 0 6px; }
+  .pastille { display: inline-block; margin: 0 3px 3px 0; padding: 1px 9px; border: 1px solid #c9d2f6; border-radius: 999px; background: #eef1fd; color: #2a4bd7; font-size: 8.5pt; font-weight: 600; text-decoration: none; }
+  .pourquoi { margin: 3px 0 0 2px; padding: 2px 0 2px 10px; border-left: 3px solid #f0c27a; color: #3d3b36; font-size: 9.3pt; }
+  .reponse .katex-display { margin: 4px 0; }
+  table.grille { width: auto; }
+  table.grille td, table.grille th { border: 1px solid #d6d2c8; padding: 3px 10px; text-align: center; }
+  td.coef { color: #c0360f; font-weight: 700; }
+</style>
+</head>
+<body>
+
+<header class="entete">
+  <div>
+    <p class="surtitre">Algèbre avancée · Corrigé détaillé · Exam type n°2</p>
+    <h1>Corrigé de l'exam type n°2</h1>
+  </div>
+  <p class="source">Même méthode que la correction du partiel 2025<br>(et la correction manuscrite du prof). Pastilles bleues : liens vers les fiches.</p>
+</header>
+
+<!-- ============================ Exercice 1 ============================ -->
+<section class="exercice">
+<div style="break-inside: avoid"><h2>Exercice 1 : Interpolation avec système linéaire</h2>
+<div class="pastilles"><a class="pastille" href="https://ahmed-sarboudine.github.io/Revisator/contenu/algebre-avancee/cours01-base-canonique/fiche.pdf">→ Fiche cours 1 : base canonique</a></div>
+
+<p class="question-td">1. Base canonique</p>
+<div class="reponse">$(1, x, x^2, x^3)$.
+  <div class="pourquoi">4 points, donc un polynôme de degré au plus 3 : on s'arrête à $x^3$.</div></div></div>
+
+<p class="question-td">2. Degré</p>
+<div class="reponse">On dispose de <strong>4 points</strong>, donc $P$ est de degré <strong>(au plus) 3</strong>.
+  <div class="pourquoi">Règle : degré = nombre de points − 1. Il faut 4 coefficients $a, b, c, d$ pour satisfaire 4 contraintes.</div></div>
+
+<p class="question-td">3. Matrice de Vandermonde</p>
+<div class="reponse">
+  $$V = \begin{pmatrix} 1 & -1 & (-1)^2 & (-1)^3 \\ 1 & 0 & 0 & 0 \\ 1 & 1 & 1 & 1 \\ 1 & 2 & 2^2 & 2^3 \end{pmatrix} = \begin{pmatrix} 1 & -1 & 1 & -1 \\ 1 & 0 & 0 & 0 \\ 1 & 1 & 1 & 1 \\ 1 & 2 & 4 & 8 \end{pmatrix}$$
+  <div class="pourquoi">Ligne $i$ : $1, x_i, x_i^2, x_i^3$, car $P(x_i) = a + bx_i + cx_i^2 + dx_i^3$. Mêmes abscisses qu'au partiel : $V$ ne dépend que des $x_i$, pas des $y_i$.</div></div>
+
+<p class="question-td">4. Système matriciel</p>
+<div class="reponse">$A = \begin{pmatrix} a \\ b \\ c \\ d \end{pmatrix}$, $Y = \begin{pmatrix} 4 \\ 2 \\ -1 \\ 3 \end{pmatrix}$ et l'équation matricielle est <strong>$V A = Y$</strong>.</div>
+
+<p class="question-td">5. Résolution : $A = V^{-1}Y$</p>
+<div class="reponse">On multiplie chaque ligne de $V^{-1}$ par $Y = (4, 2, -1, 3)$ :
+  $$\begin{aligned}
+    a &= 0 \times 4 + 1 \times 2 + 0 \times (-1) + 0 \times 3 = 2 \\
+    b &= -\tfrac13(4) - \tfrac12(2) + 1(-1) - \tfrac16(3) = -\tfrac43 - 1 - 1 - \tfrac12 = -\tfrac{23}{6} \\
+    c &= \tfrac12(4) - 1(2) + \tfrac12(-1) + 0 = 2 - 2 - \tfrac12 = -\tfrac12 \\
+    d &= -\tfrac16(4) + \tfrac12(2) - \tfrac12(-1) + \tfrac16(3) = -\tfrac23 + 1 + \tfrac12 + \tfrac12 = \tfrac43
+  \end{aligned}$$
+  $$\boxed{P(x) = 2 - \tfrac{23}{6}x - \tfrac12x^2 + \tfrac43x^3}$$
+  <div class="pourquoi"><strong>Vérification</strong> : $P(-1) = 2 + \frac{23}{6} - \frac12 - \frac43 = \frac{12 + 23 - 3 - 8}{6} = 4$ ✓ ; $P(1) = 2 - \frac{23}{6} - \frac12 + \frac43 = \frac{12 - 23 - 3 + 8}{6} = -1$ ✓ ; $P(2) = 2 - \frac{23}{3} - 2 + \frac{32}{3} = 3$ ✓. Comme au partiel, $a = P(0) = 2$ se lit directement sur la grille.</div></div>
+</section>
+
+<!-- ============================ Exercice 2 ============================ -->
+<section class="exercice">
+<div style="break-inside: avoid"><h2>Exercice 2 : Base de Lagrange</h2>
+<div class="pastilles"><a class="pastille" href="https://ahmed-sarboudine.github.io/Revisator/contenu/algebre-avancee/cours02-lagrange/fiche.pdf">→ Fiche cours 2 : Lagrange</a></div>
+
+<p class="question-td">1. Les quatre polynômes $L_k$</p>
+<div class="reponse">Grille $x = -2, 1, 2, 4$. Pour $L_k$ : au numérateur, les $(x - x_j)$ de <strong>tous les autres points</strong> ; au dénominateur, le même produit évalué en $x_k$.
+  $$L_1(x) = \frac{(x-1)(x-2)(x-4)}{(-2-1)(-2-2)(-2-4)} = \frac{(x-1)(x-2)(x-4)}{-72}$$
+  $$L_2(x) = \frac{(x+2)(x-2)(x-4)}{(1+2)(1-2)(1-4)} = \frac{(x+2)(x-2)(x-4)}{9}$$
+  $$L_3(x) = \frac{(x+2)(x-1)(x-4)}{(2+2)(2-1)(2-4)} = \frac{(x+2)(x-1)(x-4)}{-8}$$
+  $$L_4(x) = \frac{(x+2)(x-1)(x-2)}{(4+2)(4-1)(4-2)} = \frac{(x+2)(x-1)(x-2)}{36}$$
+  <div class="pourquoi">$L_1$ doit valoir 0 en 1, 2 et 4 : d'où les facteurs $(x-1)(x-2)(x-4)$. Il doit valoir 1 en $-2$ : on divise par la valeur de ce produit en $-2$, soit $(-3)(-4)(-6) = -72$. Attention : $x - (-2) = x + 2$, et le signe du dénominateur (trois facteurs négatifs → négatif).</div></div></div>
+
+<p class="question-td">2. Expression de $P$</p>
+<div class="reponse">
+  $$\boxed{P(x) = 5L_1(x) - 1 \cdot L_2(x) + 2L_3(x) + 3L_4(x)}$$
+  <div class="pourquoi">Dans la base de Lagrange, les coefficients sont directement les $y_k$ : en $x = x_k$, seul $L_k$ vaut 1 et les autres valent 0, donc $P(x_k) = y_k$. Développé (facultatif) : $P(x) = -\frac{25}{72}x^3 + \frac{115}{72}x^2 + \frac{23}{36}x - \frac{26}{9}$ ; vérification $P(1) = \frac{-25 + 115 + 46 - 208}{72} = -1$ ✓.</div></div>
+</section>
+
+<!-- ============================ Exercice 3 ============================ -->
+<section class="exercice">
+<div style="break-inside: avoid"><h2>Exercice 3 : Différences divisées et base de Newton</h2>
+<div class="pastilles"><a class="pastille" href="https://ahmed-sarboudine.github.io/Revisator/contenu/algebre-avancee/cours03-newton/fiche.pdf">→ Fiche cours 3 : Newton</a></div>
+
+<p class="question-td">1. La base de Newton (numérotée à partir de 1)</p>
+<div class="reponse">$N_1(x) = 1$ ; $N_2(x) = x - (-1) = x + 1$ ; $N_3(x) = (x+1)(x-0) = (x+1)x$ ; $N_4(x) = (x+1)x(x-1)$.
+  <div class="pourquoi">Chaque élément multiplie le précédent par $(x - x_{\text{point suivant}})$. Le dernier point ($x = 2$) n'apparaît pas dans la base. Les abscisses n'ont pas changé : la base est la même qu'au partiel.</div></div></div>
+
+<p class="question-td">2. Tableau des différences divisées (méthode du prof)</p>
+<div class="reponse">
+  <table class="grille">
+    <tr><th>$x$</th><th>$y$</th><th>$D_1$ (réf. $x = -1$)</th><th>$D_2$ (réf. $x = 0$)</th><th>$D_3$ (réf. $x = 1$)</th></tr>
+    <tr><td>−1</td><td class="coef">4</td><td></td><td></td><td></td></tr>
+    <tr><td>0</td><td>2</td><td class="coef">$\frac{2-4}{0-(-1)} = -2$</td><td></td><td></td></tr>
+    <tr><td>1</td><td>−1</td><td>$\frac{-1-4}{1-(-1)} = -\frac52$</td><td class="coef">$\frac{-5/2-(-2)}{1-0} = -\frac12$</td><td></td></tr>
+    <tr><td>2</td><td>3</td><td>$\frac{3-4}{2-(-1)} = -\frac13$</td><td>$\frac{-1/3-(-2)}{2-0} = \frac56$</td><td class="coef">$\frac{5/6-(-1/2)}{2-1} = \frac43$</td></tr>
+  </table>
+  <div class="pourquoi">Chaque colonne prend pour référence le point du haut encore actif : $z_k \leftarrow \frac{z_k - z_{\text{réf}}}{x_k - x_{\text{réf}}}$. Les coefficients sont en rouge, sur la <strong>diagonale</strong>. La méthode classique (voisins consécutifs : −2, −3, 4 ; puis −1/2, 7/2 ; puis 4/3) donne la même diagonale.</div></div>
+
+<p class="question-td">3. Expression de $P$</p>
+<div class="reponse">
+  $$\boxed{P(x) = 4N_1(x) - 2N_2(x) - \tfrac12N_3(x) + \tfrac43N_4(x)}$$
+  <div class="pourquoi">Même grille que l'exercice 1 : en développant, $4 - 2(x+1) - \frac12(x+1)x + \frac43(x^3 - x) = 2 - \frac{23}{6}x - \frac12x^2 + \frac43x^3$. On retrouve <strong>exactement</strong> le polynôme de l'exercice 1 : le polynôme d'interpolation est unique. Le coefficient de $N_4$ ($\frac43$) est aussi celui de $x^3$ : bonne vérification rapide.</div></div>
+</section>
+
+<!-- ============================ Exercice 4 ============================ -->
+<section class="exercice">
+<div style="break-inside: avoid"><h2>Exercice 4 : Interpolation dans la base d'Hermite</h2>
+<div class="pastilles"><a class="pastille" href="https://ahmed-sarboudine.github.io/Revisator/contenu/algebre-avancee/cours05-hermite/fiche.pdf">→ Fiche cours 5 : Hermite</a></div>
+
+<p class="question-td">1. Valeurs de la base</p>
+<div class="reponse">
+  <table class="grille">
+    <tr><th></th><th>$\varphi_1$</th><th>$\varphi_2$</th><th>$\varphi_3$</th><th>$\varphi_4$</th></tr>
+    <tr><th>$\varphi(0)$</th><td class="coef">1</td><td>0</td><td>0</td><td>0</td></tr>
+    <tr><th>$\varphi(1)$</th><td>0</td><td class="coef">1</td><td>0</td><td>0</td></tr>
+    <tr><th>$\varphi'(0)$</th><td>0</td><td>0</td><td class="coef">1</td><td>0</td></tr>
+    <tr><th>$\varphi'(1)$</th><td>0</td><td>0</td><td>0</td><td class="coef">1</td></tr>
+  </table>
+  <div class="pourquoi">Ce tableau ne dépend pas des valeurs de l'exercice : c'est la définition de la base. Pour la retrouver, partir de $\varphi_1 = (t-1)^2(1+2t)$, $\varphi_2 = t^2(3-2t)$, $\varphi_3 = t(t-1)^2$, $\varphi_4 = (t-1)t^2$.</div></div></div>
+
+<p class="question-td">2. Segment [AB] : $A(-3 ; 2)$, $v_A = 5$ ; $B(1 ; -1)$, $v_B = -2$</p>
+<div class="reponse">$d = x_B - x_A = 1 - (-3) = 4$ et $t = \dfrac{x - (-3)}{4} = \dfrac{x + 3}{4}$.
+  $$\boxed{P(x) = 2\varphi_1(t) - 1\cdot\varphi_2(t) + 4\big[5\varphi_3(t) - 2\varphi_4(t)\big]}$$
+  <div class="pourquoi">Formule : $y_A\varphi_1(t) + y_B\varphi_2(t) + d\,[v_A\varphi_3(t) + v_B\varphi_4(t)]$. Le $d$ vient de la dérivation en chaîne : $\frac{dt}{dx} = \frac1d$, donc pour que $P'(x_A) = v_A$, il faut multiplier $v_A$ par $d$.</div></div>
+
+<p class="question-td">3. Segment [BC] : $B(1 ; -1)$, $v_B = -2$ ; $C(4 ; 6)$, $v_C = 8$</p>
+<div class="reponse">$d = 4 - 1 = 3$ et $t = \dfrac{x - 1}{3}$.
+  $$\boxed{P(x) = -1\cdot\varphi_1(t) + 6\varphi_2(t) + 3\big[-2\varphi_3(t) + 8\varphi_4(t)\big]}$$
+  <div class="pourquoi">Pour s'entraîner, segment [CD] (non demandé) : $d = 3$, $t = \frac{x-4}{3}$, $P(x) = 6\varphi_1(t) + 3\varphi_2(t) + 3[8\varphi_3(t) - 6\varphi_4(t)]$.</div></div>
+</section>
+
+<!-- ============================ Exercice 5 ============================ -->
+<section class="exercice">
+<div style="break-inside: avoid"><h2>Exercice 5 : Splines cubiques naturelles uniformes</h2>
+<div class="pastilles"><a class="pastille" href="https://ahmed-sarboudine.github.io/Revisator/contenu/algebre-avancee/cours06-splines/fiche.pdf">→ Fiche cours 6 : splines</a></div>
+
+<p class="question-td">1. Vocabulaire</p>
+<div class="reponse">
+  <ul>
+    <li><strong>Cubiques</strong> : recollement de morceaux de courbes polynomiales de <strong>degré 3</strong>.</li>
+    <li><strong>Naturelles</strong> : courbure (dérivée seconde) <strong>nulle au début et à la fin</strong>.</li>
+    <li><strong>Uniformes</strong> : les abscisses (ici les $t_i$) ont un <strong>écart constant</strong>.</li>
+  </ul></div>
+
+<p class="question-td">2. Matrice M (4 points)</p>
+<div class="reponse">
+  $$M = \begin{pmatrix} 2 & 1 & 0 & 0 \\ 1 & 4 & 1 & 0 \\ 0 & 1 & 4 & 1 \\ 0 & 0 & 1 & 2 \end{pmatrix}$$
+  <div class="pourquoi">Diagonale 2, 4, …, 4, 2 ; des 1 juste au-dessus et au-dessous. $M$ ne dépend que du nombre de points : c'est la même qu'au partiel, et la même pour $X$ et pour $Y$.</div></div></div>
+
+<p class="question-td">3. Vecteurs $Z_x$ et $Z_y$</p>
+<div class="reponse">L'écart est celui entre les $t_i$ : $d = 2$, donc $\frac3d = \frac32$. Schéma : (suivant − courant), puis (suivant − précédent) au milieu, puis (courant − précédent).
+  $$Z_x = \frac32\begin{pmatrix} 2-(-3) \\ 3-(-3) \\ -3-2 \\ -3-3 \end{pmatrix} = \frac32\begin{pmatrix} 5 \\ 6 \\ -5 \\ -6 \end{pmatrix} = \begin{pmatrix} 15/2 \\ 9 \\ -15/2 \\ -9 \end{pmatrix}
+  \qquad
+  Z_y = \frac32\begin{pmatrix} 5-1 \\ -2-1 \\ 1-5 \\ 1-(-2) \end{pmatrix} = \begin{pmatrix} 6 \\ -9/2 \\ -6 \\ 9/2 \end{pmatrix}$$
+  <div class="pourquoi">Piège classique : prendre $d = 1$ (écart entre indices) ou l'écart entre les $x$. Ici, les $x$ ne sont pas régulièrement espacés : c'est le paramètre $t$ qui l'est.</div></div>
+
+<p class="question-td">4. Résolution : $V = M^{-1}Z$</p>
+<div class="reponse">
+  $$V_x = M^{-1}Z_x = \begin{pmatrix} 14/5 \\ 19/10 \\ -7/5 \\ -19/5 \end{pmatrix} \qquad V_y = M^{-1}Z_y = \begin{pmatrix} 19/5 \\ -8/5 \\ -19/10 \\ 16/5 \end{pmatrix}$$
+  <div class="pourquoi">Exemple de calcul, 1<sup>re</sup> ligne de $V_x$ : $\frac{1}{45}\left(26 \times \frac{15}{2} - 7 \times 9 + 2 \times (-\frac{15}{2}) - 1 \times (-9)\right) = \frac{195 - 63 - 15 + 9}{45} = \frac{126}{45} = \frac{14}{5}$.<br>
+  <strong>Vérification</strong> sans $M^{-1}$ : 1<sup>re</sup> équation de $M V_x = Z_x$ : $2 \times \frac{14}{5} + \frac{19}{10} = \frac{56 + 19}{10} = \frac{15}{2}$ ✓ ; 1<sup>re</sup> équation de $M V_y = Z_y$ : $2 \times \frac{19}{5} - \frac85 = \frac{30}{5} = 6$ ✓.</div></div>
+
+<p class="question-td">5. Segment [AB] : $t \in [0 ; 2]$</p>
+<div class="reponse">$d = 2$ et $s = \dfrac{t - 0}{2} = \dfrac t2$.
+  $$P_x(s) = -3\varphi_1(s) + 2\varphi_2(s) + 2\left[\tfrac{14}{5}\varphi_3(s) + \tfrac{19}{10}\varphi_4(s)\right]$$
+  $$P_y(s) = 1\cdot\varphi_1(s) + 5\varphi_2(s) + 2\left[\tfrac{19}{5}\varphi_3(s) - \tfrac85\varphi_4(s)\right]$$
+  <div class="pourquoi">C'est Hermite appliqué deux fois : pour $P_x$, valeurs $x_A = -3$, $x_B = 2$ et dérivées $V_x[0]$, $V_x[1]$ ; pour $P_y$, valeurs $y_A = 1$, $y_B = 5$ et dérivées $V_y[0]$, $V_y[1]$.</div></div>
+
+<p class="question-td">6. Segment [BC] : $t \in [2 ; 4]$</p>
+<div class="reponse">$d = 2$ et $s = \dfrac{t - 2}{2}$.
+  $$P_x(s) = 2\varphi_1(s) + 3\varphi_2(s) + 2\left[\tfrac{19}{10}\varphi_3(s) - \tfrac75\varphi_4(s)\right]$$
+  $$P_y(s) = 5\varphi_1(s) - 2\varphi_2(s) + 2\left[-\tfrac85\varphi_3(s) - \tfrac{19}{10}\varphi_4(s)\right]$$
+  <div class="pourquoi">Pour s'entraîner, segment [CA] (non demandé), $s = \frac{t-4}{2}$ : $P_x = 3\varphi_1 - 3\varphi_2 + 2[-\frac75\varphi_3 - \frac{19}{5}\varphi_4]$ et $P_y = -2\varphi_1 + \varphi_2 + 2[-\frac{19}{10}\varphi_3 + \frac{16}{5}\varphi_4]$. En A, la dérivée de départ ($V[0]$) et celle d'arrivée ($V[3]$) diffèrent : une spline naturelle « fermée » se referme avec un angle.</div></div>
+</section>
+
+</body>
+</html>
