@@ -119,9 +119,8 @@ function lfo(param, frequence, centre, amplitude) {
   return o;
 }
 
-// Bref éclat de bruit filtré (goutte, crépitement, tonnerre).
-function eclat(type, frequence, q, volume, duree, sortie, filtreType = "bandpass", attaque = 0.002) {
-  const t = ctx.currentTime;
+// Bref éclat de bruit filtré (goutte, crépitement, tonnerre), joué à l'instant `t` de l'horloge audio.
+function eclat(t, type, frequence, q, volume, duree, sortie, filtreType = "bandpass", attaque = 0.002) {
   const s = ctx.createBufferSource();
   s.buffer = tampons[type];
   const f = filtre(filtreType, frequence, q);
@@ -134,31 +133,37 @@ function eclat(type, frequence, q, volume, duree, sortie, filtreType = "bandpass
 }
 
 // Crée un son : `construire(sortie, planifier)` branche ses nœuds sur `sortie` ;
-// `planifier(fn, min, max)` répète fn à intervalle aléatoire (en secondes) tant que le son joue.
+// `planifier(fn, min, max)` répète fn(t) à intervalle aléatoire (en secondes) tant que le son joue.
+// Les événements sont programmés à l'avance sur l'horloge audio (AVANCE secondes) : quand l'onglet
+// passe en arrière-plan, le navigateur ralentit les minuteurs JS mais pas l'horloge audio,
+// donc les gouttes et crépitements gardent leur cadence.
+const AVANCE = 1.5;
 function son(construire) {
   const sortie = gain(0);
   sortie.connect(maitre);
   const t = ctx.currentTime;
   sortie.gain.setValueAtTime(0, t);
   sortie.gain.linearRampToValueAtTime(1, t + 1.5);
-  const minuteurs = new Set();
   const sources = [];
-  let vivant = true;
-  const planifier = (fn, min, max) => {
-    const suivant = () => {
-      if (!vivant) return;
-      fn();
-      const id = setTimeout(suivant, hasard(min, max) * 1000);
-      minuteurs.add(id);
-    };
-    const id = setTimeout(suivant, hasard(min, max) * 1000);
-    minuteurs.add(id);
-  };
+  const series = [];
+  const planifier = (fn, min, max) => series.push({ fn, min, max, prochain: t + hasard(min, max) });
   construire(sortie, planifier, (n) => (sources.push(n), n));
+  const programmer = () => {
+    const maintenant = ctx.currentTime;
+    for (const s of series) {
+      // Minuteur très en retard (onglet longtemps caché) : on reprend maintenant plutôt que de tout rattraper d'un coup.
+      if (s.prochain < maintenant) s.prochain = maintenant;
+      while (s.prochain < maintenant + AVANCE) {
+        s.fn(s.prochain);
+        s.prochain += hasard(s.min, s.max);
+      }
+    }
+  };
+  programmer();
+  const minuteur = series.length ? setInterval(programmer, 250) : null;
   return {
     arreter() {
-      vivant = false;
-      minuteurs.forEach(clearTimeout);
+      clearInterval(minuteur);
       const fin = ctx.currentTime;
       sortie.gain.cancelScheduledValues(fin);
       sortie.gain.setValueAtTime(sortie.gain.value, fin);
@@ -185,7 +190,7 @@ const fabriques = {
       garder(bruit("rose")).connect(filtre("highpass", 450)).connect(filtre("lowpass", 7000)).connect(nappe).connect(sortie);
       garder(lfo(nappe.gain, 0.06, 0.5, 0.08));
       // gouttes isolées sur les feuilles et les vitres
-      planifier(() => eclat("blanc", hasard(2500, 6500), 4, hasard(0.04, 0.16), hasard(0.015, 0.04), sortie), 0.03, 0.12);
+      planifier((t) => eclat(t, "blanc", hasard(2500, 6500), 4, hasard(0.04, 0.16), hasard(0.015, 0.04), sortie), 0.03, 0.12);
     }),
 
   orage: () =>
@@ -193,11 +198,11 @@ const fabriques = {
       const nappe = gain(0.7);
       garder(bruit("rose")).connect(filtre("highpass", 300)).connect(filtre("lowpass", 5000)).connect(nappe).connect(sortie);
       garder(lfo(nappe.gain, 0.04, 0.7, 0.15));
-      planifier(() => eclat("blanc", hasard(2000, 5000), 3, hasard(0.05, 0.2), hasard(0.02, 0.05), sortie), 0.02, 0.08);
+      planifier((t) => eclat(t, "blanc", hasard(2000, 5000), 3, hasard(0.05, 0.2), hasard(0.02, 0.05), sortie), 0.02, 0.08);
       // tonnerre lointain : grondement grave qui roule
-      planifier(() => {
-        eclat("brun", hasard(90, 160), 0.5, hasard(0.6, 1), hasard(3, 6), sortie, "lowpass", hasard(0.05, 0.4));
-        setTimeout(() => eclat("brun", hasard(70, 120), 0.5, hasard(0.3, 0.6), hasard(2, 4), sortie, "lowpass", 0.3), hasard(300, 1200));
+      planifier((t) => {
+        eclat(t, "brun", hasard(90, 160), 0.5, hasard(0.6, 1), hasard(3, 6), sortie, "lowpass", hasard(0.05, 0.4));
+        eclat(t + hasard(0.3, 1.2), "brun", hasard(70, 120), 0.5, hasard(0.3, 0.6), hasard(2, 4), sortie, "lowpass", 0.3);
       }, 12, 35);
     }),
 
@@ -225,8 +230,7 @@ const fabriques = {
       garder(lfo(bande.frequency, 0.13, 0, 120));
       garder(lfo(niveau.gain, 0.07, 0.5, 0.25));
       // rafales
-      planifier(() => {
-        const t = ctx.currentTime;
+      planifier((t) => {
         niveau.gain.cancelScheduledValues(t);
         niveau.gain.setTargetAtTime(hasard(0.6, 0.9), t, 1.2);
         niveau.gain.setTargetAtTime(0.5, t + hasard(2, 4), 2);
@@ -238,9 +242,9 @@ const fabriques = {
       // ronflement du foyer
       garder(bruit("brun")).connect(filtre("lowpass", 350)).connect(gain(0.45)).connect(sortie);
       // crépitements : petits claquements secs
-      planifier(() => eclat("blanc", hasard(1500, 4500), 1.5, hasard(0.08, 0.45), hasard(0.004, 0.02), sortie, "highpass", 0.001), 0.04, 0.3);
+      planifier((t) => eclat(t, "blanc", hasard(1500, 4500), 1.5, hasard(0.08, 0.45), hasard(0.004, 0.02), sortie, "highpass", 0.001), 0.04, 0.3);
       // de temps en temps, un « pop » de bois
-      planifier(() => eclat("blanc", hasard(600, 1400), 2, hasard(0.4, 0.7), hasard(0.03, 0.08), sortie, "bandpass", 0.001), 2, 7);
+      planifier((t) => eclat(t, "blanc", hasard(600, 1400), 2, hasard(0.4, 0.7), hasard(0.03, 0.08), sortie, "bandpass", 0.001), 2, 7);
     }),
 
   riviere: () =>
@@ -252,8 +256,7 @@ const fabriques = {
         return { b, f };
       });
       garder(bruit("rose")).connect(filtre("lowpass", 900)).connect(gain(0.25)).connect(sortie);
-      planifier(() => {
-        const t = ctx.currentTime;
+      planifier((t) => {
         for (const { b, f } of bandes) b.frequency.setTargetAtTime(f * hasard(0.7, 1.4), t, 0.05);
       }, 0.06, 0.14);
     }),
@@ -265,8 +268,8 @@ const fabriques = {
       garder(bruit("rose")).connect(fond).connect(gain(0.15)).connect(sortie);
       garder(lfo(fond.frequency, 0.05, 800, 300));
       // chants d'oiseaux : petites phrases de notes glissées
-      planifier(() => {
-        let t = ctx.currentTime + 0.05;
+      planifier((debut) => {
+        let t = debut + 0.05;
         const base = hasard(2200, 4800);
         const notes = Math.floor(hasard(2, 7));
         const volume = hasard(0.03, 0.09);

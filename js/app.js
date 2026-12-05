@@ -28,7 +28,7 @@ import { lancerQuiz } from "./quiz.js";
 import { icones } from "./icones.js";
 import { pageExamens, prochainExamen, epreuvesDatees, texteCompteARebours } from "./examens.js";
 import { boutonMenu, rendreNav } from "./nav.js";
-import { monterLecteur } from "./lecteur.js";
+import { monterLecteur, fermerLecteur } from "./lecteur.js";
 import { monterNotebook, bandeauReviser } from "./notebook.js";
 import "./ambiance.js";
 
@@ -88,7 +88,7 @@ function blocNouveautes(versions) {
   return `
     <section class="nouveautes${inedite ? " inedite" : ""}" aria-labelledby="titre-nouveautes">
       <div class="nouveautes-tete">
-        <span class="nouveautes-icone" aria-hidden="true">${icones.etincelle}</span>
+        <span class="nouveautes-icone" aria-hidden="true">${icones.calendrier}</span>
         <div class="nouveautes-titres">
           <h2 id="titre-nouveautes">Nouveautés</h2>
           <p class="meta">Version du ${dateVersion(derniere.date)}</p>
@@ -419,6 +419,8 @@ async function pageDocument(idMatiere, idDoc) {
 
   const ouvrir = (i) => {
     const o = onglets[i];
+    fermerLecteur();
+    zone.jeton = {}; // annule un chargement encore en cours dans l'onglet précédent
     app.querySelectorAll(".onglet").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.onglet === String(i))));
     if (o.masquee && !correctionVue) {
       zone.innerHTML = `
@@ -457,15 +459,17 @@ const imageExercice = (dossier, img, legende) => `
 // Les exercices d'un TD un par un : l'énoncé, puis un bouton qui révèle la correction juste en dessous.
 async function afficherExercices(zone, matiere, doc) {
   const dossier = `contenu/${matiere.id}/${doc.id}`;
+  const jeton = (zone.jeton = {}); // un autre onglet ouvert entre-temps annule ce chargement
   zone.innerHTML = `<p class="meta chargement">Chargement des exercices…</p>`;
   let exercices;
   try {
     ({ exercices } = await (await fetch(`${dossier}/exercices.json`, { cache: "no-cache" })).json());
   } catch {
+    if (zone.jeton !== jeton) return;
     zone.innerHTML = `<p class="vide">Impossible de charger les exercices. Les onglets « Énoncé complet » et « Correction complète » restent disponibles.</p>`;
     return;
   }
-  if (!zone.isConnected) return;
+  if (!zone.isConnected || zone.jeton !== jeton) return;
 
   zone.innerHTML = `<div class="exos">
     ${
@@ -608,6 +612,7 @@ async function pageNotebook(idMatiere, idDoc) {
 
   const ouvrir = (i) => {
     const n = notebooks[i];
+    zone.jeton = {}; // annule un chargement encore en cours dans l'onglet précédent
     app.querySelectorAll(".onglet").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.onglet === String(i))));
     if (n.correction && !correctionVue) {
       zone.innerHTML = `
@@ -714,7 +719,13 @@ function afficherErreur(e) {
     </section>`;
 }
 
+// Si on change de page pendant qu'une autre charge encore, la plus ancienne peut finir en dernier
+// et recouvrir la nouvelle : dans ce cas on réaffiche la page demandée en dernier.
+let navigation = 0;
+let derniereAffichee = 0;
+
 async function afficherRoute() {
+  const n = ++navigation;
   const [route, ...params] = location.hash.replace(/^#\/?/, "").split("/").map(decodeURIComponent);
   const vues = {
     "": accueil,
@@ -728,13 +739,19 @@ async function afficherRoute() {
     examens: listeExamens,
   };
   const vue = vues[route] || accueil;
+  fermerLecteur();
   app.classList.remove("theme-revision");
   app.classList.toggle("page-lecture", route === "lire" || route === "d" || route === "nb");
   try {
     await vue(...params);
   } catch (e) {
-    afficherErreur(e);
+    if (n === navigation) afficherErreur(e);
   }
+  if (n !== navigation) {
+    if (derniereAffichee === navigation) afficherRoute();
+    return;
+  }
+  derniereAffichee = n;
   window.scrollTo(0, 0);
   rendreNav().catch(console.error);
 }

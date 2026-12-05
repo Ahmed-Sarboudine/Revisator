@@ -1,6 +1,6 @@
 // Affiche un notebook Jupyter importé par scripts/importer-notebooks.js : texte (Markdown + formules),
 // code coloré, et les résultats enregistrés (texte, tableaux, graphiques). Rien n'est exécuté.
-// marked, KaTeX et highlight.js sont hébergés dans js/vendor/ et chargés à la première ouverture.
+// marked, KaTeX et highlight.js sont hébergés dans js/vendor/.
 
 import { echapper } from "./rendu.js";
 
@@ -16,17 +16,10 @@ const script = (src) =>
     document.head.append(s);
   });
 
+// marked et KaTeX sont déjà chargés par index.html ; seul highlight.js est chargé ici, à la demande.
 function chargerBibliotheques() {
   if (!bibliotheques) {
-    const css = document.createElement("link");
-    css.rel = "stylesheet";
-    css.href = `${VENDOR}katex/katex.min.css`;
-    document.head.append(css);
-    bibliotheques = Promise.all([
-      script(`${VENDOR}marked/marked.min.js`),
-      script(`${VENDOR}katex/katex.min.js`),
-      script(`${VENDOR}highlight/highlight.min.js`),
-    ]).catch((e) => {
+    bibliotheques = script(`${VENDOR}highlight/highlight.min.js`).catch((e) => {
       bibliotheques = null;
       throw e;
     });
@@ -181,6 +174,8 @@ function zoner(contenu, cibles) {
 // Affiche le notebook <dossier>/<fichier> dans la zone ; renvoie quand c'est prêt.
 // aReviser (a-reviser.json du document) ajoute l'en-tête du notebook et les zones à réviser / hors programme.
 export async function monterNotebook(zone, dossier, fichier, aReviser) {
+  // Si un autre onglet est ouvert pendant le chargement, ce chargement-ci est abandonné.
+  const jeton = (zone.jeton = {});
   zone.innerHTML = `<p class="vide">Chargement du notebook…</p>`;
   let nb;
   try {
@@ -188,11 +183,13 @@ export async function monterNotebook(zone, dossier, fichier, aReviser) {
     if (!rep.ok) throw new Error(`${fichier} : ${rep.status}`);
     nb = await rep.json();
   } catch (e) {
+    if (zone.jeton !== jeton) return;
     console.error(e);
     zone.innerHTML = `<p class="vide">Impossible de charger le notebook. Vérifie ta connexion puis recharge la page.</p>`;
     return;
   }
 
+  if (zone.jeton !== jeton) return;
   const sansResultat = nb.cellules.every((c) => c.t !== "code" || !c.o);
   zone.innerHTML = `
     <div class="nb">

@@ -27,8 +27,26 @@ export function routeLecture(url) {
   return `#/lire/${m[1]}/${m[2]}/${m[3]}${m[4] ? `/${m[4]}` : ""}`;
 }
 
+// Un seul lecteur à la fois : on libère le précédent (observateurs + mémoire du PDF)
+// avant d'en ouvrir un autre, de changer d'onglet ou de page.
+let fermer = () => {};
+export function fermerLecteur() {
+  fermer();
+  fermer = () => {};
+}
+
 // Monte le lecteur dans `zone` et affiche le PDF `url`, en partant de la page `page`.
 export async function monterLecteur(zone, { url, page = 1 }) {
+  fermerLecteur();
+  // estFerme() : le lecteur a été fermé, ou un autre contenu a pris la zone (autre onglet) pendant un chargement.
+  const jeton = (zone.jeton = {});
+  let arrete = false;
+  const nettoyages = [];
+  fermer = () => {
+    arrete = true;
+    nettoyages.forEach((f) => f());
+  };
+  const estFerme = () => arrete || zone.jeton !== jeton;
   zone.innerHTML = `
     <div class="lecteur">
       <div class="lecteur-outils">
@@ -51,31 +69,41 @@ export async function monterLecteur(zone, { url, page = 1 }) {
   let pdf;
   try {
     const lib = await pdfjs();
-    pdf = await lib.getDocument({ url, standardFontDataUrl: POLICES }).promise;
+    const tache = lib.getDocument({ url, standardFontDataUrl: POLICES });
+    nettoyages.push(() => tache.destroy());
+    pdf = await tache.promise;
   } catch (e) {
+    if (estFerme()) return;
     console.error(e);
     conteneur.innerHTML = `<p class="lecteur-erreur">Impossible d'afficher ce PDF ici. <a href="${url}" download>Le télécharger</a></p>`;
     indicateur.textContent = "";
     return;
   }
-  if (!zone.isConnected) return;
+  if (estFerme()) return;
 
   // Un emplacement par page, à la bonne proportion, pour que la longueur du document soit juste dès le départ.
-  const pages = [];
-  for (let n = 1; n <= pdf.numPages; n++) {
-    const p = await pdf.getPage(n);
+  // Les pages sont demandées toutes ensemble plutôt qu'une par une.
+  let feuilles;
+  try {
+    feuilles = await Promise.all(Array.from({ length: pdf.numPages }, (_, i) => pdf.getPage(i + 1)));
+  } catch (e) {
+    if (!estFerme()) console.error(e);
+    return;
+  }
+  if (estFerme()) return;
+  const pages = feuilles.map((p, i) => {
     const vue = p.getViewport({ scale: 1 });
     const bloc = document.createElement("div");
     bloc.className = "lecteur-feuille";
     bloc.style.aspectRatio = `${vue.width} / ${vue.height}`;
-    bloc.dataset.page = n;
+    bloc.dataset.page = i + 1;
     conteneur.append(bloc);
-    pages.push({ n, p, vue, bloc, dessinee: 0 });
-  }
+    return { n: i + 1, p, vue, bloc, dessinee: 0 };
+  });
 
   const dessiner = async (pg) => {
     const largeur = pg.bloc.clientWidth;
-    if (!largeur || pg.dessinee === largeur) return;
+    if (estFerme() || !largeur || pg.dessinee === largeur) return;
     pg.dessinee = largeur;
     const echelle = (largeur / pg.vue.width) * Math.min(window.devicePixelRatio || 1, 2);
     const vue = pg.p.getViewport({ scale: echelle });
@@ -83,12 +111,19 @@ export async function monterLecteur(zone, { url, page = 1 }) {
     canvas.width = Math.floor(vue.width);
     canvas.height = Math.floor(vue.height);
     canvas.setAttribute("aria-label", `Page ${pg.n}`);
-    await pg.p.render({ canvasContext: canvas.getContext("2d"), viewport: vue }).promise;
+    try {
+      await pg.p.render({ canvasContext: canvas.getContext("2d"), viewport: vue }).promise;
+    } catch (e) {
+      // Rendu interrompu par la fermeture du lecteur, ou par un nouveau rendu de la même page.
+      if (!estFerme()) pg.dessinee = 0;
+      return;
+    }
+    if (estFerme()) return;
     pg.bloc.querySelector("canvas")?.remove();
     pg.bloc.prepend(canvas);
     if (!pg.liens) {
       pg.liens = true;
-      ajouterLiens(pg);
+      ajouterLiens(pg).catch(() => {});
     }
   };
 
@@ -146,6 +181,10 @@ export async function monterLecteur(zone, { url, page = 1 }) {
     { threshold: [0.25, 0.5, 0.75] }
   );
   pages.forEach((pg) => suivi.observe(pg.bloc));
+  nettoyages.push(() => {
+    observateur.disconnect();
+    suivi.disconnect();
+  });
   indicateur.textContent = `Page ${Math.min(page, pdf.numPages)} / ${pdf.numPages}`;
 
   const appliquerZoom = (nouveau) => {
@@ -163,7 +202,9 @@ export async function monterLecteur(zone, { url, page = 1 }) {
   });
 
   // Redessine net si la largeur disponible change (rotation du téléphone, fenêtre redimensionnée).
-  new ResizeObserver(() => visibles.forEach(dessiner)).observe(conteneur);
+  const redimension = new ResizeObserver(() => visibles.forEach(dessiner));
+  redimension.observe(conteneur);
+  nettoyages.push(() => redimension.disconnect());
 
   if (page > 1) pages[Math.min(page, pdf.numPages) - 1].bloc.scrollIntoView({ block: "start" });
 }
